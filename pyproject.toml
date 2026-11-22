@@ -23,8 +23,6 @@ classifiers = [
 
 dependencies = [
     "pydantic~=2.12",
-    "typer~=0.16",
-    "universal-pathlib~=0.3",
 ]
 
 [project.optional-dependencies]
@@ -37,9 +35,6 @@ dev = [
     "pytest-mock~=3.15",
     "ruff~=0.15",
 ]
-
-[project.scripts]
-run-example = "interlace._cli:app"
 
 [tool.cruft]
 skip = [
