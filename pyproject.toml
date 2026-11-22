@@ -22,18 +22,24 @@ classifiers = [
 ]
 
 dependencies = [
+    "asyncpg~=0.32",
+    "fastapi~=0.165.0",
     "pydantic~=2.12",
+    "sqlalchemy~=2.1",
 ]
 
 [project.optional-dependencies]
 dev = [
     "cruft~=2.16",
+    "fastapi[standard]",
     "mypy~=1.19",
     "pre-commit~=4.5",
+    "psycopg[binary]",
     "pytest~=9.0",
     "pytest-cov~=7.0",
     "pytest-mock~=3.15",
     "ruff~=0.15",
+    "sqlalchemy[asyncio]",
 ]
 
 [tool.cruft]
@@ -41,6 +47,9 @@ skip = [
     ".git/",
     "tests/",
 ]
+
+[tool.fastapi]
+entrypoint = "src.interlace:app"
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]

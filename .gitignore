@@ -23,6 +23,7 @@ downloads/
 *.egg-info/
 .eggs/
 eggs/
+.env
 lib/
 lib64/
 node_modules/
@@ -45,6 +46,7 @@ docs/src/*
 # IDEs
 .idea/
 .vscode/
+.worktrees/
 *~
 
 # OS
