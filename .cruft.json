@@ -1,0 +1,18 @@
+{
+  "template": "https://github.com/EverGrayTech/package_templates.git",
+  "commit": "646ba838c4ad9ef16d1d3c808d4398be556ced69",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "full_name": "Allen Rose",
+      "email": "RoseAllenM@gmail.com",
+      "package_name": "Interlace",
+      "package_slug": "interlace",
+      "package_url": "https://github.com/EverGrayTech/interlace.git",
+      "description": "FastAPI backend for Interlace project management service.",
+      "_template": "https://github.com/EverGrayTech/package_templates.git",
+      "_commit": "646ba838c4ad9ef16d1d3c808d4398be556ced69"
+    }
+  },
+  "directory": "python"
+}
