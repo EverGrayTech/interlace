@@ -2,16 +2,14 @@ import logging
 from uuid import UUID, uuid4
 
 from sqlalchemy import String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
+
+from interlace.database import config
 
 logger = logging.getLogger(__name__)
 
 
-class TenantBase(DeclarativeBase):
-    pass
-
-
-class Project(TenantBase):
+class Project(config.TenantBase):
     """A container for work for a specific client."""
 
     __tablename__ = "projects"
