@@ -53,19 +53,17 @@ class Tenant(config.PlatformBase):
 
             await tenant_connection.run_sync(config.TenantBase.metadata.create_all)
 
-            # Register the tenant in the platform schema
-            tenant = Tenant(id=_id, name=name)
-
-            await connection.execute(
+            payload = await connection.execute(
                 config.PlatformBase.metadata.tables["platform.tenants"]
                 .insert()
                 .values(
-                    id=tenant.id,
-                    name=tenant.name,
+                    id=_id,
+                    name=name,
                 )
+                .returning(Tenant)
             )
 
-        return tenant
+        return Tenant(**payload.mappings().one())
 
     async def create_project(self, name: str) -> projects.Project:
         """Create a project with the given name within this tenant."""
