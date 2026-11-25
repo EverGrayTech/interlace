@@ -2,29 +2,52 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 from functools import cache
+from uuid import UUID, uuid7
 
+from sqlalchemy import DateTime, String, func
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 logger = logging.getLogger(__name__)
 
 
-class PlatformBase(DeclarativeBase):
+class _Standards:
+    """Mixin to define standard baseline functionality for all schemas."""
+
+    id: Mapped[UUID] = mapped_column(
+        primary_key=True,
+        default=uuid7,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    def __repr__(self):
+        package = self.__module__.split(".")[0]
+        return f"<{package}.{self.__class__.__name__}: {self.name} at {hex(id(self))}>"
+
+
+class PlatformBase(DeclarativeBase, _Standards):
     """SQLAlchemy metadata registry for platform schemas."""
 
-    pass
 
-
-class TenantBase(DeclarativeBase):
+class TenantBase(DeclarativeBase, _Standards):
     """SQLAlchemy metadata registry for tenant schemas."""
-
-    pass
 
 
 @cache

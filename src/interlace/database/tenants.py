@@ -1,12 +1,10 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, String, func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from sqlalchemy.orm import Mapped, mapped_column
 
 from interlace.database import config, projects
 
@@ -18,22 +16,6 @@ class Tenant(config.PlatformBase):
 
     __tablename__ = "tenants"
     __table_args__ = {"schema": "platform"}
-
-    id: Mapped[UUID] = mapped_column(
-        primary_key=True,
-        default=uuid4,
-    )
-
-    name: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False,
-    )
-
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-    )
 
     @staticmethod
     async def create(name: str) -> Tenant:
