@@ -1,17 +1,19 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from uuid import UUID, uuid4
+from uuid import UUID, uuid7
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import DeclarativeBase
 
 from interlace.database import config, projects
+from interlace.database.platforms import PlatformBase
 
 logger = logging.getLogger(__name__)
 
 
-class Tenant(config.PlatformBase):
+class Tenant(PlatformBase):
     """A creator-specific workspace to manage their Project data."""
 
     __tablename__ = "tenants"
@@ -20,7 +22,7 @@ class Tenant(config.PlatformBase):
     @staticmethod
     async def create(name: str) -> Tenant:
         """Create a Tenant with the given name in the database."""
-        _id = uuid4()
+        _id = uuid7()
         schema = f"tenant_{_id.hex}"
 
         engine = config.get_engine()
@@ -33,10 +35,10 @@ class Tenant(config.PlatformBase):
                 schema_translate_map={None: schema},
             )
 
-            await tenant_connection.run_sync(config.TenantBase.metadata.create_all)
+            await tenant_connection.run_sync(TenantBase.metadata.create_all)
 
             payload = await connection.execute(
-                config.PlatformBase.metadata.tables["platform.tenants"]
+                PlatformBase.metadata.tables["platform.tenants"]
                 .insert()
                 .values(
                     id=_id,
@@ -49,14 +51,14 @@ class Tenant(config.PlatformBase):
 
     async def create_project(self, name: str) -> projects.Project:
         """Create a project with the given name within this tenant."""
-        async with self.create_session() as session:
+        async with self.session() as session:
             project = projects.Project(name=name)
             session.add(project)
             await session.flush()
             return project
 
     @asynccontextmanager
-    async def create_session(self) -> AsyncIterator[AsyncSession]:
+    async def session(self) -> AsyncIterator[AsyncSession]:
         """Create a tenant-specific session."""
         async with config.get_engine().connect() as connection:
             tenant_connection = await connection.execution_options(
@@ -74,7 +76,7 @@ class Tenant(config.PlatformBase):
     @staticmethod
     async def find() -> list[Tenant]:
         """Find all existing tenants."""
-        async with config.get_session() as session:
+        async with config.session() as session:
             result = await session.scalars(
                 select(Tenant).order_by(Tenant.name),
             )
@@ -82,7 +84,7 @@ class Tenant(config.PlatformBase):
 
     async def find_projects(self) -> list[projects.Project]:
         """Get all projects within this tenant."""
-        async with self.create_session() as session:
+        async with self.session() as session:
             result = await session.scalars(
                 select(projects.Project).order_by(projects.Project.name),
             )
@@ -91,7 +93,7 @@ class Tenant(config.PlatformBase):
     @staticmethod
     async def get(id: UUID) -> Tenant:
         """Instatiate the Tenant from the given ID."""
-        async with config.get_session() as session:
+        async with config.session() as session:
             tenant = await session.scalar(
                 select(Tenant).where(Tenant.id == id),
             )
@@ -100,3 +102,7 @@ class Tenant(config.PlatformBase):
                 raise ValueError(f"Tenant not found: {id}")
 
         return tenant
+
+
+class TenantBase(DeclarativeBase, config.Standards):
+    """SQLAlchemy metadata registry for tenant schemas."""

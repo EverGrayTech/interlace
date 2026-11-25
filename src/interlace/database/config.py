@@ -13,12 +13,12 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
 logger = logging.getLogger(__name__)
 
 
-class _Standards:
+class Standards:
     """Mixin to define standard baseline functionality for all schemas."""
 
     id: Mapped[UUID] = mapped_column(
@@ -42,14 +42,6 @@ class _Standards:
         return f"<{package}.{self.__class__.__name__}: {self.name} at {hex(id(self))}>"
 
 
-class PlatformBase(DeclarativeBase, _Standards):
-    """SQLAlchemy metadata registry for platform schemas."""
-
-
-class TenantBase(DeclarativeBase, _Standards):
-    """SQLAlchemy metadata registry for tenant schemas."""
-
-
 @cache
 def get_engine() -> AsyncEngine:
     """Instantiate the SQL async engine."""
@@ -71,7 +63,7 @@ def _get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 @asynccontextmanager
-async def get_session() -> AsyncIterator[AsyncSession]:
+async def session() -> AsyncIterator[AsyncSession]:
     """Get a database session."""
     async with _get_session_factory().begin() as session:
         yield session
