@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 
-from interlace.database import config, projects
+from interlace.database import config
 from interlace.database.platforms import PlatformBase
 
 logger = logging.getLogger(__name__)
@@ -49,14 +49,6 @@ class Tenant(PlatformBase):
 
         return Tenant(**payload.mappings().one())
 
-    async def create_project(self, name: str) -> projects.Project:
-        """Create a project with the given name within this tenant."""
-        async with self.session() as session:
-            project = projects.Project(name=name)
-            session.add(project)
-            await session.flush()
-            return project
-
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
         """Create a tenant-specific session."""
@@ -77,17 +69,7 @@ class Tenant(PlatformBase):
     async def find() -> list[Tenant]:
         """Find all existing tenants."""
         async with config.session() as session:
-            result = await session.scalars(
-                select(Tenant).order_by(Tenant.name),
-            )
-            return list(result.all())
-
-    async def find_projects(self) -> list[projects.Project]:
-        """Get all projects within this tenant."""
-        async with self.session() as session:
-            result = await session.scalars(
-                select(projects.Project).order_by(projects.Project.name),
-            )
+            result = await session.scalars(select(Tenant))
             return list(result.all())
 
     @staticmethod
@@ -106,3 +88,39 @@ class Tenant(PlatformBase):
 
 class TenantBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for tenant schemas."""
+
+    def __init__(self, *, tenant: Tenant | UUID | str, **kwargs):
+        self.tenant = self._get_tenant(tenant)
+
+        # Defining __init__ stops DeclarativeBase installing its default
+        # constructor, so call the registry's keyword constructor explicitly.
+        self.registry.constructor(self, **kwargs)
+
+    @staticmethod
+    def _get_tenant(tenant: Tenant | UUID | str) -> Tenant:
+        """Get the tenant instance from the given tenant or UUID."""
+        if isinstance(tenant, Tenant):
+            return tenant
+        if not isinstance(tenant, UUID):
+            tenant = UUID(tenant)
+        return Tenant(id=tenant)
+
+    @classmethod
+    async def create(cls, name: str, tenant: Tenant | UUID | str) -> TenantBase:
+        """Create this class' corresponding Entity within this tenant."""
+        tenant = cls._get_tenant(tenant)
+
+        async with tenant.session() as session:
+            entity = cls(name=name, tenant=tenant)
+            session.add(entity)
+            await session.flush()
+            return entity
+
+    @classmethod
+    async def find(cls, tenant: Tenant | UUID | str) -> list[TenantBase]:
+        """Get all of this class' corresponding Entities within this tenant."""
+        tenant = cls._get_tenant(tenant)
+
+        async with tenant.session() as session:
+            result = await session.scalars(select(cls))
+            return list(result.all())
