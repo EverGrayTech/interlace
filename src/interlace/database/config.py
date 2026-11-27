@@ -18,6 +18,17 @@ from sqlalchemy.orm import Mapped, mapped_column
 logger = logging.getLogger(__name__)
 
 
+class _classproperty:  # noqa: N801
+    """Read-only property that is accessed on the class itself."""
+
+    def __init__(self, getter):
+        self.getter = getter
+        self.__doc__ = getter.__doc__
+
+    def __get__(self, instance, owner=None):
+        return self.getter(owner if owner is not None else type(instance))
+
+
 class Standards:
     """Mixin to define standard baseline functionality for all schemas."""
 
@@ -40,6 +51,11 @@ class Standards:
     def __repr__(self):
         package = self.__module__.split(".")[0]
         return f"<{package}.{self.__class__.__name__}: {self.name} at {hex(id(self))}>"
+
+    @_classproperty
+    def type(cls) -> str:  # noqa: N805
+        """The identifier for which entity type is being represented."""
+        return cls.__tablename__
 
 
 @cache

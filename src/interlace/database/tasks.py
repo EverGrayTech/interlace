@@ -26,7 +26,7 @@ class DefaultTemplateTasks(PlatformBase, _Standards):
     __tablename__ = "default_template_tasks"
     __table_args__ = {"schema": "platform"}
 
-    template_id: Mapped[UUID] = mapped_column(
+    template: Mapped[UUID] = mapped_column(
         ForeignKey("platform.default_templates.id"),
         nullable=False,
     )
@@ -37,7 +37,7 @@ class TemplateTask(TenantBase, _Standards):
 
     __tablename__ = "template_tasks"
 
-    template_id: Mapped[UUID] = mapped_column(
+    template: Mapped[UUID] = mapped_column(
         ForeignKey("templates.id"),
         nullable=False,
     )
@@ -53,12 +53,12 @@ class Task(TenantBase, _Standards):
         nullable=True,
     )
 
-    item_id: Mapped[UUID] = mapped_column(
+    item: Mapped[UUID] = mapped_column(
         ForeignKey("items.id"),
         nullable=False,
     )
 
-    status_id: Mapped[UUID] = mapped_column(
+    status: Mapped[UUID] = mapped_column(
         ForeignKey("statuses.id"),
         nullable=False,
     )

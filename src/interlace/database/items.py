@@ -20,17 +20,17 @@ class Item(TenantBase):
         nullable=True,
     )
 
-    project_id: Mapped[UUID] = mapped_column(
+    project: Mapped[UUID] = mapped_column(
         ForeignKey("projects.id"),
         nullable=False,
     )
 
-    status_id: Mapped[UUID] = mapped_column(
+    status: Mapped[UUID] = mapped_column(
         ForeignKey("statuses.id"),
         nullable=False,
     )
 
-    template_id: Mapped[UUID] = mapped_column(
+    template: Mapped[UUID] = mapped_column(
         ForeignKey("templates.id"),
         nullable=True,
     )
