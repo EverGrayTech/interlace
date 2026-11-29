@@ -1,6 +1,7 @@
 import logging
-from contextlib import suppress
+from datetime import datetime
 from functools import cache
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, create_model
 from sqlalchemy.inspection import inspect
@@ -18,27 +19,43 @@ _DATABASE_MODELS = {
 }
 
 
+class ResponseModel(BaseModel):
+    """Universal base-class for all API responses."""
+
+    id: UUID
+    created_at: datetime
+    name: str
+
+
 @cache
 def derive_response_model(
-    model: database.PlatformBase | database.TenantBase,
+    database_model: database.PlatformBase | database.TenantBase,
 ) -> BaseModel:
     """Create an API Response model dynamically from the database model."""
     fields = {
         "type": (str, ...),
     }
 
-    for column in inspect(model).columns:
-        key = column.key
+    inspected = inspect(database_model)
+
+    for column in inspected.columns:
+        if column.foreign_keys:
+            continue
+
         _type = column.type.python_type
+        fields[column.key] = (_type | None, None) if column.nullable else (_type, ...)
 
-        with suppress(StopIteration):
-            table = next(iter(column.foreign_keys)).target_table_key.rsplit(".", 1)[-1]
-            _type = derive_response_model(model=_DATABASE_MODELS[table])
-
-        fields[key] = (_type | None, None) if column.nullable else (_type, ...)
+    for relationship in inspected.relationships:
+        _type = derive_response_model(database_model=relationship.mapper.class_)
+        if relationship.uselist:
+            fields[relationship.key] = (list[_type], [])
+        else:
+            # Many-to-one links may be NULL (e.g. a nullable foreign key).
+            fields[relationship.key] = (_type | None, None)
 
     return create_model(
-        f"{model.__name__}Response",
+        f"{database_model.__name__}Response",
+        __base__=ResponseModel,
         __config__=ConfigDict(from_attributes=True),
         **fields,
     )

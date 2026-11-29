@@ -10,7 +10,7 @@ logger.addHandler(logging.NullHandler())
 app = FastAPI()
 
 api.add_platform_routes(app=app)
-# api.add_tenant_routes(app=app)
+api.add_tenant_routes(app=app)
 
 
 @app.get("/")

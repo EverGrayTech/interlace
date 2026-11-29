@@ -46,7 +46,7 @@ def add_platform_routes(app: FastAPI):
             f"/{resource}",
             _define_create_handler(model=model),
             methods=["POST"],
-            response_model=derive_response_model(model=model),
+            response_model=derive_response_model(database_model=model),
             status_code=status.HTTP_201_CREATED,
             name=f"create_{resource}",
         )
@@ -55,7 +55,7 @@ def add_platform_routes(app: FastAPI):
             f"/{resource}",
             _define_find_handler(model=model),
             methods=["GET"],
-            response_model=list[derive_response_model(model=model)],
+            response_model=list[derive_response_model(database_model=model)],
             name=f"find_{resource}",
         )
         """
@@ -64,6 +64,6 @@ def add_platform_routes(app: FastAPI):
             f"/{resource}/{{id}}",
             _define_get_handler(model=model),
             methods=["GET"],
-            response_model=derive_response_model(model=model),
+            response_model=derive_response_model(database_model=model),
             name=f"get_{resource}",
         )

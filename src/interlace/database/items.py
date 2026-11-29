@@ -43,7 +43,7 @@ class Item(TenantBase):
         nullable=False,
     )
 
-    template: Mapped[Template] = relationship(lazy="joined")
+    template: Mapped[Template | None] = relationship(lazy="joined")
     template_id: Mapped[UUID] = mapped_column(
         ForeignKey("templates.id"),
         nullable=True,
