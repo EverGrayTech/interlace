@@ -1,18 +1,11 @@
 import logging
 import os
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import cache
 from uuid import UUID, uuid7
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 
 logger = logging.getLogger(__name__)
@@ -66,20 +59,3 @@ def get_engine() -> AsyncEngine:
         echo=False,
         pool_pre_ping=True,
     )
-
-
-@cache
-def _get_session_factory() -> async_sessionmaker[AsyncSession]:
-    """Instantiate a SQL async session."""
-    return async_sessionmaker(
-        get_engine(),
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-
-
-@asynccontextmanager
-async def session() -> AsyncIterator[AsyncSession]:
-    """Get a database session."""
-    async with _get_session_factory().begin() as session:
-        yield session

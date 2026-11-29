@@ -72,26 +72,6 @@ class Tenant(PlatformBase):
             async with session_factory.begin() as session:
                 yield session
 
-    @staticmethod
-    async def find() -> list[Tenant]:
-        """Find all existing tenants."""
-        async with config.session() as session:
-            result = await session.scalars(select(Tenant))
-            return list(result.all())
-
-    @staticmethod
-    async def get(id: UUID) -> Tenant:
-        """Instatiate the Tenant from the given ID."""
-        async with config.session() as session:
-            tenant = await session.scalar(
-                select(Tenant).where(Tenant.id == id),
-            )
-
-            if tenant is None:
-                raise ValueError(f"Tenant not found: {id}")
-
-        return tenant
-
 
 class TenantBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for tenant schemas."""
