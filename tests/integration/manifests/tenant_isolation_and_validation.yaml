@@ -1,0 +1,75 @@
+description: >
+  Clients are isolated from one another, duplicates are rejected, and bad
+  requests produce clear errors instead of server failures.
+
+steps:
+  - name: Onboard the first client
+    request: POST /tenants
+    body: {name: Isolation Client A}
+    expect: {status: 201}
+    save: {a: id}
+
+  - name: Onboard the second client
+    request: POST /tenants
+    body: {name: Isolation Client B}
+    expect: {status: 201}
+    save: {b: id}
+
+  - name: Duplicate client names are rejected, ignoring case
+    request: POST /tenants
+    body: {name: isolation client a}
+    expect: {status: 409}
+
+  - name: Client A creates a project
+    request: POST /tenants/${a}/projects
+    body: {name: Product Launch}
+    expect: {status: 201}
+    save: {project_a: id}
+
+  - name: Client B cannot see Client A's projects
+    request: GET /tenants/${b}/projects
+    expect:
+      status: 200
+      count: 0
+
+  - name: Client B cannot fetch Client A's project by ID
+    request: GET /tenants/${b}/projects/${project_a}
+    expect: {status: 404}
+
+  - name: Client B may reuse the same project name
+    request: POST /tenants/${b}/projects
+    body: {name: Product Launch}
+    expect: {status: 201}
+
+  - name: A client cannot repeat a project name, ignoring case
+    request: POST /tenants/${a}/projects
+    body: {name: PRODUCT LAUNCH}
+    expect: {status: 409}
+
+  - name: A missing required field is rejected
+    request: POST /tenants/${a}/projects
+    body: {}
+    expect: {status: 422}
+
+  - name: An unknown field is rejected
+    request: POST /tenants/${a}/projects
+    body: {name: Another Project, color: red}
+    expect: {status: 422}
+
+  - name: A missing project is not found
+    request: GET /tenants/${a}/projects/00000000-0000-0000-0000-000000000000
+    expect: {status: 404}
+
+  - name: An item referencing a missing project is rejected
+    request: POST /tenants/${a}/statuses
+    body: {name: Open, sort_order: 1}
+    expect: {status: 201}
+    save: {status_a: id}
+
+  - name: Item with a dangling project reference
+    request: POST /tenants/${a}/items
+    body:
+      name: Orphan
+      project_id: 00000000-0000-0000-0000-000000000000
+      status_id: "${status_a}"
+    expect: {status: 409}
