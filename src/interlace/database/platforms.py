@@ -24,6 +24,8 @@ class PlatformBase(DeclarativeBase, config.Standards):
             entity = cls(**kwargs)
             session.add(entity)
             await session.flush()
+            # Reload so server-side defaults and joined relationships are populated.
+            await session.refresh(entity)
             return entity
 
     @classmethod
