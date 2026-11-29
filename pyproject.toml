@@ -55,7 +55,7 @@ entrypoint = "src.interlace:app"
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
-addopts = "--cov=stage"
+addopts = "--cov=interlace"
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -70,7 +70,7 @@ select = ["E", "F", "I", "PD"]
 package-dir = { "" = "src" }
 
 [tool.setuptools.package-data]
-stage = ["_config/*.yaml"]
+interlace = ["_config/*.yaml"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
