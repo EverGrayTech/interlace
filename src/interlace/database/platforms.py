@@ -16,18 +16,11 @@ logger = logging.getLogger(__name__)
 class PlatformBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for platform schemas."""
 
-    @asynccontextmanager
-    @classmethod
-    async def session(cls) -> AsyncIterator[AsyncSession]:
-        """Get a database session."""
-        async with _get_session_factory().begin() as session:
-            yield session
-
     @classmethod
     async def create(cls, **kwargs) -> PlatformBase:
         """Create this class' corresponding Entity within this tenant."""
 
-        async with cls.session() as session:
+        async with cls.platform_session() as session:
             entity = cls(**kwargs)
             session.add(entity)
             await session.flush()
@@ -44,7 +37,7 @@ class PlatformBase(DeclarativeBase, config.Standards):
             else:
                 query = query.where(getattr(cls, key) == value)
 
-        async with cls.session() as session:
+        async with cls.platform_session() as session:
             result = await session.scalars(query)
             return list(result.all())
 
@@ -52,13 +45,20 @@ class PlatformBase(DeclarativeBase, config.Standards):
     async def get(cls, id: UUID) -> PlatformBase:
         """Instatiate an instance of this class from the given ID."""
 
-        async with cls.session() as session:
+        async with cls.platform_session() as session:
             result = await session.scalar(select(cls).where(cls.id == id))
 
             if result is None:
                 raise ValueError(f"{cls.__name__} not found: {id}")
 
         return result
+
+    @classmethod
+    @asynccontextmanager
+    async def platform_session(cls) -> AsyncIterator[AsyncSession]:
+        """Get a database session."""
+        async with _get_session_factory().begin() as session:
+            yield session
 
 
 @cache
