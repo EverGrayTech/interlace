@@ -1,0 +1,62 @@
+description: >
+  Platform administrators manage the defaults and users that every client is
+  seeded from.
+
+steps:
+  - name: Create a default status
+    request: POST /default_statuses
+    body: {name: Backlog, sort_order: 1}
+    expect:
+      status: 201
+      body: {name: Backlog, sort_order: 1}
+    save: {status: id}
+
+  - name: Fetch the default status
+    request: GET /default_statuses/${status}
+    expect:
+      status: 200
+      body: {name: Backlog}
+
+  - name: Duplicate default statuses are rejected
+    request: POST /default_statuses
+    body: {name: BACKLOG, sort_order: 2}
+    expect: {status: 409}
+
+  - name: Create a default template
+    request: POST /default_templates
+    body: {name: Standard Event}
+    expect: {status: 201}
+    save: {template: id}
+
+  - name: Add a step to the default template
+    request: POST /default_template_tasks
+    body: {name: Define scope, sort_order: 1, template_id: "${template}"}
+    expect:
+      status: 201
+      body:
+        name: Define scope
+        template: {name: Standard Event}
+
+  - name: List the default template steps
+    request: GET /default_template_tasks
+    expect:
+      status: 200
+      count: 1
+
+  - name: Register a user
+    request: POST /users
+    body: {name: Jordan Smith, email: jordan@example.com}
+    expect:
+      status: 201
+      body: {name: Jordan Smith, email: jordan@example.com}
+
+  - name: Duplicate emails are rejected, ignoring case
+    request: POST /users
+    body: {name: Someone Else, email: JORDAN@example.com}
+    expect: {status: 409}
+
+  - name: List users
+    request: GET /users
+    expect:
+      status: 200
+      count: 1
