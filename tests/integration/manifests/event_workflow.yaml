@@ -1,0 +1,138 @@
+description: >
+  A creator is onboarded, sets up an event with deliverables and the tasks
+  needed to achieve them, and then reviews their work.
+
+steps:
+  - name: Onboard a client
+    request: POST /tenants
+    body: {name: Acme Events}
+    expect:
+      status: 201
+      body: {name: Acme Events, type: tenants}
+    save: {tenant: id}
+
+  - name: The client is discoverable
+    request: GET /tenants/${tenant}
+    expect:
+      status: 200
+      body: {name: Acme Events}
+
+  - name: Create statuses
+    request: POST /tenants/${tenant}/statuses
+    body: {name: Not Started, sort_order: 1}
+    expect:
+      status: 201
+      body: {name: Not Started, sort_order: 1}
+    save: {todo: id}
+
+  - name: Create a second status
+    request: POST /tenants/${tenant}/statuses
+    body: {name: Done, sort_order: 2}
+    expect: {status: 201}
+    save: {done: id}
+
+  - name: Create a task template
+    request: POST /tenants/${tenant}/templates
+    body: {name: Catering}
+    expect: {status: 201}
+    save: {template: id}
+
+  - name: Add steps to the template
+    request: POST /tenants/${tenant}/template_tasks
+    body: {name: Choose a menu, sort_order: 1, template_id: "${template}"}
+    expect:
+      status: 201
+      body: {name: Choose a menu}
+
+  - name: Create the event
+    request: POST /tenants/${tenant}/projects
+    body: {name: Annual Gala}
+    expect:
+      status: 201
+      body: {name: Annual Gala, type: projects}
+    save: {project: id}
+
+  - name: Create a deliverable from the template
+    request: POST /tenants/${tenant}/items
+    body:
+      name: Dinner service
+      project_id: "${project}"
+      status_id: "${todo}"
+      template_id: "${template}"
+      due: "2027-03-01T18:00:00Z"
+    expect:
+      status: 201
+      body:
+        name: Dinner service
+        project: {name: Annual Gala}
+        status: {name: Not Started}
+        template: {name: Catering}
+    save: {item: id}
+
+  - name: Create a deliverable without a template
+    request: POST /tenants/${tenant}/items
+    body:
+      name: Venue booking
+      project_id: "${project}"
+      status_id: "${todo}"
+    expect:
+      status: 201
+      body: {name: Venue booking}
+
+  - name: Create a task for the deliverable
+    request: POST /tenants/${tenant}/tasks
+    body:
+      name: Book the caterer
+      sort_order: 1
+      item_id: "${item}"
+      status_id: "${todo}"
+    expect:
+      status: 201
+      body:
+        name: Book the caterer
+        item: {name: Dinner service}
+        status: {name: Not Started}
+    save: {task: id}
+
+  - name: Create a second task
+    request: POST /tenants/${tenant}/tasks
+    body:
+      name: Confirm headcount
+      sort_order: 2
+      item_id: "${item}"
+      status_id: "${todo}"
+    expect: {status: 201}
+
+  - name: Fetch a single task
+    request: GET /tenants/${tenant}/tasks/${task}
+    expect:
+      status: 200
+      body: {name: Book the caterer}
+
+  - name: List the deliverables
+    request: GET /tenants/${tenant}/items
+    expect:
+      status: 200
+      count: 2
+      body:
+        - {name: Dinner service}
+        - {name: Venue booking}
+
+  - name: List the tasks
+    request: GET /tenants/${tenant}/tasks
+    expect:
+      status: 200
+      count: 2
+
+  - name: List the template steps
+    request: GET /tenants/${tenant}/template_tasks
+    expect:
+      status: 200
+      count: 1
+
+  - name: The client appears in the tenant list
+    request: GET /tenants
+    expect:
+      status: 200
+      body:
+        - {name: Acme Events}
