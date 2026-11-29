@@ -5,21 +5,33 @@ from uuid import UUID
 from fastapi import FastAPI, status
 
 from interlace import database
-from interlace.api.models import TENANT_MODELS, ResponseModel, derive_response_model
+from interlace.api.handlers import create_or_conflict, get_or_not_found
+from interlace.api.models import (
+    TENANT_MODELS,
+    RequestModel,
+    ResponseModel,
+    derive_request_model,
+    derive_response_model,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def _define_create_handler(
     database_model: database.TenantBase,
+    request_model: RequestModel,
     response_model: ResponseModel,
 ) -> Callable:
     """Create the handler to support creating new instances of the database model."""
 
-    async def create(tenant: UUID, **kwargs):
-        return response_model.model_validate(
-            await database_model.create(tenant=tenant, **kwargs),
+    async def create(tenant: UUID, payload: request_model):
+        entity = await create_or_conflict(
+            lambda: database_model.create(
+                tenant=tenant,
+                **payload.model_dump(),
+            ),
         )
+        return response_model.model_validate(entity)
 
     return create
 
@@ -30,10 +42,10 @@ def _define_find_handler(
 ) -> Callable:
     """Create the handler to support finding instances of the database model."""
 
-    async def find(tenant: UUID, **kwargs):
+    async def find(tenant: UUID):
         return [
             response_model.model_validate(i)
-            for i in await database_model.find(tenant=tenant, **kwargs)
+            for i in await database_model.find(tenant=tenant)
         ]
 
     return find
@@ -46,9 +58,10 @@ def _define_get_handler(
     """Create the handler to support getting a single instance of the database model."""
 
     async def get(tenant: UUID, id: UUID):
-        return response_model.model_validate(
-            await database_model.get(tenant=tenant, id=id),
+        entity = await get_or_not_found(
+            lambda: database_model.get(tenant=tenant, id=id),
         )
+        return response_model.model_validate(entity)
 
     return get
 
@@ -56,12 +69,14 @@ def _define_get_handler(
 def add_tenant_routes(app: FastAPI):
     """Dynamically generate and add tenant-specific endpoint handlers to the API."""
     for resource, database_model in TENANT_MODELS.items():
+        request_model = derive_request_model(database_model=database_model)
         response_model = derive_response_model(database_model=database_model)
 
         app.add_api_route(
             f"/tenants/{{tenant}}/{resource}",
             _define_create_handler(
                 database_model=database_model,
+                request_model=request_model,
                 response_model=response_model,
             ),
             methods=["POST"],

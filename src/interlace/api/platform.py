@@ -5,21 +5,32 @@ from uuid import UUID
 from fastapi import FastAPI, status
 
 from interlace import database
-from interlace.api.models import PLATFORM_MODELS, ResponseModel, derive_response_model
+from interlace.api.handlers import create_or_conflict, get_or_not_found
+from interlace.api.models import (
+    PLATFORM_MODELS,
+    RequestModel,
+    ResponseModel,
+    derive_request_model,
+    derive_response_model,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def _define_create_handler(
     database_model: database.PlatformBase,
+    request_model: RequestModel,
     response_model: ResponseModel,
 ) -> Callable:
     """Create the handler to support creating new instances of the database model."""
 
-    async def create(**kwargs):
-        return response_model.model_validate(
-            await database_model.create(**kwargs),
+    async def create(payload: request_model):
+        entity = await create_or_conflict(
+            lambda: database_model.create(
+                **payload.model_dump(),
+            ),
         )
+        return response_model.model_validate(entity)
 
     return create
 
@@ -30,11 +41,8 @@ def _define_find_handler(
 ) -> Callable:
     """Create the handler to support finding instances of the database model."""
 
-    async def find(**kwargs):
-        return [
-            response_model.model_validate(i)
-            for i in await database_model.find(**kwargs)
-        ]
+    async def find():
+        return [response_model.model_validate(i) for i in await database_model.find()]
 
     return find
 
@@ -46,9 +54,10 @@ def _define_get_handler(
     """Create the handler to support getting a single instance of the database model."""
 
     async def get(id: UUID):
-        return response_model.model_validate(
-            await database_model.get(id=id),
+        entity = await get_or_not_found(
+            lambda: database_model.get(id=id),
         )
+        return response_model.model_validate(entity)
 
     return get
 
@@ -56,12 +65,14 @@ def _define_get_handler(
 def add_platform_routes(app: FastAPI):
     """Dynamically generate and add platform-level endpoint handlers to the API."""
     for resource, database_model in PLATFORM_MODELS.items():
+        request_model = derive_request_model(database_model=database_model)
         response_model = derive_response_model(database_model=database_model)
 
         app.add_api_route(
             f"/{resource}",
             _define_create_handler(
                 database_model=database_model,
+                request_model=request_model,
                 response_model=response_model,
             ),
             methods=["POST"],

@@ -18,6 +18,12 @@ _DATABASE_MODELS = {
     **TENANT_MODELS,
 }
 
+_SERVER_MANAGED_FIELDS = {"id", "created_at"}
+
+
+class RequestModel(BaseModel):
+    """Universal base-class for all API creation payloads."""
+
 
 class ResponseModel(BaseModel):
     """Universal base-class for all API responses."""
@@ -25,6 +31,28 @@ class ResponseModel(BaseModel):
     id: UUID
     created_at: datetime
     name: str
+
+
+@cache
+def derive_request_model(
+    database_model: database.PlatformBase | database.TenantBase,
+) -> BaseModel:
+    """Create an API Request (create payload) model from the database model."""
+    fields = {}
+
+    for column in inspect(database_model).columns:
+        if column.key in _SERVER_MANAGED_FIELDS:
+            continue
+
+        _type = column.type.python_type
+        fields[column.key] = (_type | None, None) if column.nullable else (_type, ...)
+
+    return create_model(
+        f"{database_model.__name__}Request",
+        __base__=RequestModel,
+        __config__=ConfigDict(extra="forbid"),
+        **fields,
+    )
 
 
 @cache
