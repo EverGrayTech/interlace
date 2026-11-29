@@ -49,6 +49,16 @@ skip = [
     "tests/",
 ]
 
+[tool.coverage.run]
+# The service under test runs in a uvicorn subprocess, so measure child
+# processes and save data when the fixture stops them with SIGTERM.
+source = ["interlace"]
+parallel = true
+patch = ["subprocess"]
+sigterm = true
+# The pytest process itself never imports the package; only the service does.
+disable_warnings = ["module-not-imported"]
+
 [tool.fastapi]
 entrypoint = "src.interlace:app"
 
