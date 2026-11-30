@@ -82,21 +82,8 @@ def database_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def service_url(database_url: str) -> Iterator[str]:
-    """Initialize the platform schema, then run the REST service."""
+    """Run the REST service, which initializes the platform schema on startup."""
     env = {**os.environ, "DATABASE_URL": database_url}
-
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            "import asyncio;"
-            "from interlace.database.platforms import initialize_platform;"
-            "asyncio.run(initialize_platform())",
-        ],
-        cwd=REPO_ROOT,
-        env=env,
-        check=True,
-    )
 
     port = _free_port()
     url = f"http://127.0.0.1:{port}"
