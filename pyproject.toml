@@ -25,7 +25,8 @@ dependencies = [
     "asyncpg~=0.32",
     "fastapi~=0.165.0",
     "pydantic~=2.12",
-    "sqlalchemy~=2.1",
+    "sqlalchemy[asyncio]~=2.1",
+    "uvicorn~=0.54",
 ]
 
 [project.optional-dependencies]

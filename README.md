@@ -37,6 +37,27 @@ This package uses the following tooling:
    pre-commit install
    ```
 
+### Running the service with Docker
+
+Start the database and the API together (the API creates the `platform` schema
+on startup):
+
+```shell
+docker compose up -d --build
+```
+
+The API is then available at <http://localhost:8000> (interactive docs at
+`/docs`). To run only the database and develop against it locally, use
+`docker compose up -d postgres` and copy `.env.example` to `.env`.
+
+### Integration tests
+
+The integration tests in `tests/integration` create a temporary database on the
+Postgres server from `compose.yaml`, run the real service against it, and drive
+it with the YAML scenarios in `tests/integration/manifests`. Start Postgres
+first (`docker compose up -d postgres`); set `TEST_DATABASE_ADMIN_URL` to use a
+different server.
+
 ### Useful developer commands
 
 ```shell

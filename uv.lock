@@ -802,7 +802,8 @@ dependencies = [
     { name = "asyncpg" },
     { name = "fastapi" },
     { name = "pydantic" },
-    { name = "sqlalchemy" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
@@ -815,6 +816,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
+    { name = "pyyaml" },
     { name = "ruff" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
@@ -832,9 +834,11 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = "~=9.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = "~=7.0" },
     { name = "pytest-mock", marker = "extra == 'dev'", specifier = "~=3.15" },
+    { name = "pyyaml", marker = "extra == 'dev'", specifier = "~=6.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "~=0.15" },
-    { name = "sqlalchemy", specifier = "~=2.1" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = "~=2.1" },
     { name = "sqlalchemy", extras = ["asyncio"], marker = "extra == 'dev'" },
+    { name = "uvicorn", specifier = "~=0.54" },
 ]
 provides-extras = ["dev"]
 
