@@ -1,10 +1,11 @@
 import logging
-from typing import Callable
+from typing import Annotated, Callable
 from uuid import UUID
 
-from fastapi import FastAPI, status
+from fastapi import Depends, FastAPI, status
 
 from interlace import database
+from interlace.api.auth import require_user
 from interlace.api.handlers import create_or_conflict, get_or_not_found
 from interlace.api.models import (
     TENANT_MODELS,
@@ -24,7 +25,11 @@ def _define_create_handler(
 ) -> Callable:
     """Create the handler to support creating new instances of the database model."""
 
-    async def create(tenant: UUID, payload: request_model):
+    async def create(
+        user_id: Annotated[str, Depends(require_user)],
+        tenant: UUID,
+        payload: request_model,
+    ):
         entity = await create_or_conflict(
             lambda: database_model.create(
                 tenant=tenant,
@@ -42,7 +47,10 @@ def _define_find_handler(
 ) -> Callable:
     """Create the handler to support finding instances of the database model."""
 
-    async def find(tenant: UUID):
+    async def find(
+        user_id: Annotated[str, Depends(require_user)],
+        tenant: UUID,
+    ):
         return [
             response_model.model_validate(i)
             for i in await database_model.find(tenant=tenant)
@@ -57,7 +65,11 @@ def _define_get_handler(
 ) -> Callable:
     """Create the handler to support getting a single instance of the database model."""
 
-    async def get(tenant: UUID, id: UUID):
+    async def get(
+        user_id: Annotated[str, Depends(require_user)],
+        tenant: UUID,
+        id: UUID,
+    ):
         entity = await get_or_not_found(
             lambda: database_model.get(tenant=tenant, id=id),
         )

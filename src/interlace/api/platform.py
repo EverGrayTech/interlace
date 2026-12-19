@@ -1,10 +1,11 @@
 import logging
-from typing import Callable
+from typing import Annotated, Callable
 from uuid import UUID
 
-from fastapi import FastAPI, status
+from fastapi import Depends, FastAPI, status
 
 from interlace import database
+from interlace.api.auth import require_user
 from interlace.api.handlers import create_or_conflict, get_or_not_found
 from interlace.api.models import (
     PLATFORM_MODELS,
@@ -24,7 +25,10 @@ def _define_create_handler(
 ) -> Callable:
     """Create the handler to support creating new instances of the database model."""
 
-    async def create(payload: request_model):
+    async def create(
+        user_id: Annotated[str, Depends(require_user)],
+        payload: request_model,
+    ):
         entity = await create_or_conflict(
             lambda: database_model.create(
                 **payload.model_dump(),
@@ -41,7 +45,9 @@ def _define_find_handler(
 ) -> Callable:
     """Create the handler to support finding instances of the database model."""
 
-    async def find():
+    async def find(
+        user_id: Annotated[str, Depends(require_user)],
+    ):
         return [response_model.model_validate(i) for i in await database_model.find()]
 
     return find
@@ -53,7 +59,10 @@ def _define_get_handler(
 ) -> Callable:
     """Create the handler to support getting a single instance of the database model."""
 
-    async def get(id: UUID):
+    async def get(
+        user_id: Annotated[str, Depends(require_user)],
+        id: UUID,
+    ):
         entity = await get_or_not_found(
             lambda: database_model.get(id=id),
         )
