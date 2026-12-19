@@ -7,7 +7,7 @@ from interlace.database.statuses import DefaultStatus, Status
 from interlace.database.tasks import DefaultTemplateTasks, Task, TemplateTask
 from interlace.database.templates import DefaultTemplate, Template
 from interlace.database.tenants import Tenant, TenantBase
-from interlace.database.users import User
+from interlace.database.users import Membership, Role, User
 
 logger = logging.getLogger(__name__)
 
@@ -16,8 +16,10 @@ __all__ = (
     "DefaultTemplateTasks",
     "DefaultTemplate",
     "Item",
+    "Membership",
     "PlatformBase",
     "Project",
+    "Role",
     "Status",
     "Task",
     "Template",
