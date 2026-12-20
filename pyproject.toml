@@ -59,7 +59,7 @@ source = ["interlace"]
 parallel = true
 patch = ["subprocess"]
 sigterm = true
-# The pytest process itself never imports the package; only the service does.
+# The pytest process doesn't import the package when only integration tests run.
 disable_warnings = ["module-not-imported"]
 
 [tool.fastapi]

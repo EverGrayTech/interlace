@@ -3,6 +3,8 @@
 The Postgres server from ``compose.yaml`` must be running. Set
 ``TEST_DATABASE_ADMIN_URL`` to use a different server; the account needs
 permission to CREATE and DROP databases.
+
+The service runs from ``tests/integration/app.py``, which bypasses sign-in.
 """
 
 import asyncio
@@ -92,7 +94,7 @@ def service_url(database_url: str) -> Iterator[str]:
             sys.executable,
             "-m",
             "uvicorn",
-            "interlace:app",
+            "tests.integration.app:app",
             "--app-dir",
             "src",
             "--port",

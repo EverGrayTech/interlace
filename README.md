@@ -56,7 +56,8 @@ The integration tests in `tests/integration` create a temporary database on the
 Postgres server from `compose.yaml`, run the real service against it, and drive
 it with the YAML scenarios in `tests/integration/manifests`. Start Postgres
 first (`docker compose up -d postgres`); set `TEST_DATABASE_ADMIN_URL` to use a
-different server.
+different server. Requests are treated as signed in, so no Clerk credentials are
+needed; `tests/test_auth.py` checks that the real service still requires sign-in.
 
 ### Useful developer commands
 
