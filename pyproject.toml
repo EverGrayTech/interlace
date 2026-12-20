@@ -31,6 +31,9 @@ dependencies = [
     "uvicorn~=0.54",
 ]
 
+[project.scripts]
+interlace-database-migrate = "interlace.database.migrations.cli:_main"
+
 [project.optional-dependencies]
 dev = [
     "cruft~=2.16",

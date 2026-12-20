@@ -26,17 +26,22 @@ class Tenant(PlatformBase):
         {"schema": "platform"},
     )
 
+    @property
+    def schema(self) -> str:
+        """The name of the database schema that holds this tenant's data."""
+        return f"tenant_{self.id.hex}"
+
     @staticmethod
     async def create(name: str) -> Tenant:
         """Create a Tenant with the given name in the database."""
         _id = uuid7()
-        schema = f"tenant_{_id.hex}"
+        schema = Tenant(id=_id).schema
 
         engine = config.get_engine()
 
         async with engine.begin() as connection:
             await connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-            await migrations.upgrade_tenant(connection, schema=schema)
+            await migrations.migrate_tenant(connection, schema=schema)
 
             payload = await connection.execute(
                 PlatformBase.metadata.tables["platform.tenants"]
@@ -55,7 +60,7 @@ class Tenant(PlatformBase):
         """Create a tenant-specific session."""
         async with config.get_engine().connect() as connection:
             tenant_connection = await connection.execution_options(
-                schema_translate_map={None: f"tenant_{self.id.hex}"},
+                schema_translate_map={None: self.schema},
             )
 
             session_factory = async_sessionmaker(

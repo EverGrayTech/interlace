@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 _LOCK = asyncio.Lock()
 
 
-async def _upgrade(
+async def _migrate(
     connection: AsyncConnection,
     environment: str,
     **attributes: str,
@@ -41,14 +41,14 @@ async def _upgrade(
         await connection.run_sync(run)
 
 
-async def upgrade_platform(connection: AsyncConnection) -> None:
+async def migrate_platform(connection: AsyncConnection) -> None:
     """Upgrade the platform schema, within the connection's transaction."""
-    await _upgrade(connection, environment="platform")
+    await _migrate(connection, environment="platform")
 
 
-async def upgrade_tenant(connection: AsyncConnection, schema: str) -> None:
+async def migrate_tenant(connection: AsyncConnection, schema: str) -> None:
     """Upgrade an existing tenant schema, within the connection's transaction.
 
     The connection's ``search_path`` is the tenant schema until the transaction ends.
     """
-    await _upgrade(connection, environment="tenant", schema=schema)
+    await _migrate(connection, environment="tenant", schema=schema)

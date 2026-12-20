@@ -56,7 +56,26 @@ The `platform` schema and the tenant schemas have separate
 [Alembic](https://alembic.sqlalchemy.org/) histories in
 `src/interlace/database/migrations`. The service upgrades the `platform` schema on
 startup and creates each new tenant at the latest revision. Existing tenants are
-**not** upgraded automatically; upgrade each one with:
+**not** upgraded on startup, so run this command as part of every deployment, before
+starting the new version of the service:
+
+```shell
+interlace-database-migrate
+
+# With Docker
+docker compose build interlace
+docker compose run --rm interlace interlace-database-migrate
+```
+
+It upgrades the `platform` schema, then every registered tenant, each in its own
+transaction. If a tenant fails, it's left unchanged and the others are still
+upgraded; the command lists the failures and exits with a non-zero status. If the
+`platform` schema fails, no tenants are upgraded. It's safe to run again, for example
+after fixing a failure. If the previous version keeps serving requests during the
+deployment, run it again once that version has stopped: tenants created in the
+meantime may be at the older revision.
+
+To upgrade a single tenant:
 
 ```shell
 alembic -n tenant -x schema=tenant_<uuid hex> upgrade head
@@ -70,7 +89,7 @@ alembic -n platform revision --autogenerate -m "describe the change"
 alembic -n tenant -x schema=tenant_<uuid hex> revision --autogenerate -m "describe the change"
 ```
 
-These commands need `DATABASE_URL` to be set in the environment.
+All of these commands need `DATABASE_URL` to be set in the environment.
 
 ### Integration tests
 

@@ -2,6 +2,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from functools import cache
+from typing import Self
 from uuid import UUID
 
 from sqlalchemy import MetaData, select
@@ -31,7 +32,7 @@ class PlatformBase(DeclarativeBase, config.Standards):
             return entity
 
     @classmethod
-    async def find(cls, **kwargs) -> list[PlatformBase]:
+    async def find(cls, **kwargs) -> list[Self]:
         """Get all of this class' corresponding Entities within this tenant."""
         query = select(cls)
         for key, value in kwargs.items():
@@ -80,4 +81,4 @@ async def initialize_platform() -> None:
     engine = config.get_engine()
 
     async with engine.begin() as connection:
-        await migrations.upgrade_platform(connection)
+        await migrations.migrate_platform(connection)

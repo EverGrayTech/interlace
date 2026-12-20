@@ -6,6 +6,7 @@ import subprocess
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import asyncpg
 import httpx
@@ -38,6 +39,22 @@ def alembic(database_url: str, client: httpx.Client):
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return result.stdout
+
+    return run
+
+
+@pytest.fixture
+def migrate_all(database_url: str, client: httpx.Client):
+    """Run the deployment command against the service's database."""
+
+    def run() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [Path(sys.executable).with_name("interlace-database-migrate")],
+            env={**os.environ, "DATABASE_URL": database_url},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
 
     return run
 
@@ -127,3 +144,67 @@ def test_tenants_migrate_independently(
 
     alembic("-n", "tenant", "-x", f"schema={migrated}", "upgrade", "head")
     assert _tables(database_url, migrated) == TENANT_TABLES
+
+
+def test_migrate_all(
+    alembic, migrate_all, client: httpx.Client, database_url: str
+) -> None:
+    """That the deployment command upgrades every tenant that is behind."""
+    schemas = [_create_tenant(client) for _ in range(2)]
+    for schema in schemas:
+        alembic("-n", "tenant", "-x", f"schema={schema}", "downgrade", "base")
+
+    result = migrate_all()
+
+    assert result.returncode == 0, result.stdout
+    for schema in schemas:
+        assert _tables(database_url, schema) == TENANT_TABLES
+
+
+def test_migrate_all_continues_after_tenant_failure(
+    alembic, migrate_all, client: httpx.Client, database_url: str
+) -> None:
+    """That one failing tenant is reported without holding back the others."""
+    before, broken, after = [_create_tenant(client) for _ in range(3)]
+    for schema in (before, after):
+        alembic("-n", "tenant", "-x", f"schema={schema}", "downgrade", "base")
+    # Without its revision, the migrations try to create tables that already exist.
+    _query(database_url, f'DROP TABLE "{broken}".alembic_version')
+
+    try:
+        result = migrate_all()
+
+        assert result.returncode == 1, result.stdout
+        assert f"{broken}: FAILED" in result.stdout
+        assert f"tenants failed: {broken}\n" in result.stdout
+        assert _tables(database_url, before) == TENANT_TABLES
+        assert _tables(database_url, after) == TENANT_TABLES
+        assert _tables(database_url, broken) == TENANT_TABLES - {"alembic_version"}
+    finally:
+        # The database is shared between tests.
+        alembic("-n", "tenant", "-x", f"schema={broken}", "stamp", "head")
+
+    assert migrate_all().returncode == 0
+
+
+def test_migrate_all_stops_after_platform_failure(
+    alembic, migrate_all, client: httpx.Client, database_url: str
+) -> None:
+    """That no tenants are upgraded if the platform can't be."""
+    schema = _create_tenant(client)
+    alembic("-n", "tenant", "-x", f"schema={schema}", "downgrade", "base")
+    version_table = "platform.alembic_version"
+    [revision] = _query(database_url, f"SELECT version_num FROM {version_table}")
+    _query(database_url, f"UPDATE {version_table} SET version_num = 'unknown'")
+
+    try:
+        result = migrate_all()
+
+        assert result.returncode == 1, result.stdout
+        assert "platform: FAILED" in result.stdout
+        assert _tables(database_url, schema) == {"alembic_version"}
+    finally:
+        _query(database_url, f"UPDATE {version_table} SET version_num = $1", revision)
+
+    assert migrate_all().returncode == 0
+    assert _tables(database_url, schema) == TENANT_TABLES
