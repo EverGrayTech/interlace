@@ -22,6 +22,7 @@ classifiers = [
 ]
 
 dependencies = [
+    "alembic~=1.20",
     "asyncpg~=0.32",
     "clerk-backend-api~=7.2",
     "fastapi~=0.165.0",
@@ -83,7 +84,10 @@ select = ["E", "F", "I", "PD"]
 package-dir = { "" = "src" }
 
 [tool.setuptools.package-data]
-interlace = ["_config/*.yaml"]
+interlace = [
+    "_config/*.yaml",
+    "database/migrations/*/script.py.mako",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
