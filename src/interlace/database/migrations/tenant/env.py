@@ -4,6 +4,7 @@ Select the schema with ``-x schema=tenant_<uuid hex>`` on the command line, or
 ``config.attributes["schema"]`` when calling Alembic from Python.
 """
 
+import logging
 import re
 
 from alembic import context
@@ -12,6 +13,8 @@ from sqlalchemy import Connection, text
 
 from interlace.database import TenantBase
 from interlace.database.migrations import environment
+
+logger = logging.getLogger(__name__)
 
 
 def _get_schema() -> str:
@@ -29,6 +32,7 @@ def _get_schema() -> str:
 
 def _migrate(connection: Connection) -> None:
     schema = _get_schema()
+    environment.lock(connection, schema)
 
     # Postgres accepts a search_path to a missing schema, so check explicitly.
     if not connection.scalar(

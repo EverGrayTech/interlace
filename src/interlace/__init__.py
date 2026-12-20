@@ -13,7 +13,7 @@ logger.addHandler(logging.NullHandler())
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Ensure the platform schema exists before serving requests."""
+    """Ensure the platform schema is up to date before serving requests."""
     await initialize_platform()
     yield
 

@@ -4,11 +4,11 @@ from contextlib import asynccontextmanager
 from functools import cache
 from uuid import UUID
 
-from sqlalchemy import MetaData, select, text
+from sqlalchemy import MetaData, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 
-from interlace.database import config
+from interlace.database import config, migrations
 
 logger = logging.getLogger(__name__)
 
@@ -76,9 +76,8 @@ def _get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def initialize_platform() -> None:
-    """Create the Platform schema in the database."""
+    """Create the Platform schema, or upgrade it to the latest revision."""
     engine = config.get_engine()
 
     async with engine.begin() as connection:
-        await connection.execute(text("CREATE SCHEMA IF NOT EXISTS platform"))
-        await connection.run_sync(PlatformBase.metadata.create_all)
+        await migrations.upgrade_platform(connection)

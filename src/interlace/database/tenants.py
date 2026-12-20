@@ -7,7 +7,7 @@ from sqlalchemy import Index, MetaData, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 
-from interlace.database import config
+from interlace.database import config, migrations
 from interlace.database.platforms import PlatformBase
 
 logger = logging.getLogger(__name__)
@@ -36,13 +36,7 @@ class Tenant(PlatformBase):
 
         async with engine.begin() as connection:
             await connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-
-            # Create tenant tables in the new schema
-            tenant_connection = await connection.execution_options(
-                schema_translate_map={None: schema},
-            )
-
-            await tenant_connection.run_sync(TenantBase.metadata.create_all)
+            await migrations.upgrade_tenant(connection, schema=schema)
 
             payload = await connection.execute(
                 PlatformBase.metadata.tables["platform.tenants"]

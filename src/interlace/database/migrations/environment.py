@@ -1,14 +1,25 @@
 """Connection handling shared by the platform and tenant Alembic environments."""
 
 import asyncio
+import logging
 from collections.abc import Callable
 from logging.config import fileConfig
 
 from alembic import context
 from alembic.util import CommandError
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 from interlace.database.config import get_engine
+
+logger = logging.getLogger(__name__)
+
+
+def lock(connection: Connection, schema: str) -> None:
+    """Wait for other processes migrating this schema, until the transaction ends."""
+    connection.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"interlace.migrations.{schema}"},
+    )
 
 
 def run(migrate: Callable[[Connection], None]) -> None:
