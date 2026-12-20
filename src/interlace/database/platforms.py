@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from functools import cache
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import MetaData, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 
@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 class PlatformBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for platform schemas."""
+
+    metadata = MetaData(naming_convention=config.NAMING_CONVENTION)
 
     @classmethod
     async def create(cls, **kwargs) -> PlatformBase:

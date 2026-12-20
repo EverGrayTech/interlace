@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid7
 
-from sqlalchemy import Index, select, text
+from sqlalchemy import Index, MetaData, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 
@@ -75,6 +75,8 @@ class Tenant(PlatformBase):
 
 class TenantBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for tenant schemas."""
+
+    metadata = MetaData(naming_convention=config.NAMING_CONVENTION)
 
     @staticmethod
     def _get_tenant(tenant: Tenant | UUID) -> Tenant:

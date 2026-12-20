@@ -10,6 +10,16 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 logger = logging.getLogger(__name__)
 
+# Explicit constraint names let migrations refer to constraints reliably. These match
+# the names Postgres generates itself, except that check constraints must be named.
+NAMING_CONVENTION = {
+    "ck": "%(table_name)s_%(constraint_name)s_check",
+    "fk": "%(table_name)s_%(column_0_N_name)s_fkey",
+    "ix": "ix_%(column_0_label)s",
+    "pk": "%(table_name)s_pkey",
+    "uq": "%(table_name)s_%(column_0_N_name)s_key",
+}
+
 
 class _classproperty:  # noqa: N801
     """Read-only property that is accessed on the class itself."""
