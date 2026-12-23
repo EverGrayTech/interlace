@@ -91,3 +91,6 @@ interlace = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.vercel]
+entrypoint = "src.interlace:app"
