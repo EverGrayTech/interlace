@@ -4,7 +4,7 @@ from datetime import datetime
 from functools import cache
 from uuid import UUID, uuid7
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, String, func, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -62,10 +62,17 @@ class Standards:
 
 
 @cache
-def get_engine() -> AsyncEngine:
+def get_engine(pooled: bool = True) -> AsyncEngine:
     """Instantiate the SQL async engine."""
+    url = os.environ["DATABASE_URL" if pooled else "DIRECT_DATABASE_URL"]
+    logger.info(
+        "Creating SQL Async Engine for:  %s",
+        make_url(url).render_as_string(hide_password=True),
+    )
+
     return create_async_engine(
-        url=os.environ["DATABASE_URL"],
+        url=url,
         echo=False,
         pool_pre_ping=True,
+        connect_args={"ssl": "require"},
     )
