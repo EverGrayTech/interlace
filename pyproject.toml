@@ -33,7 +33,7 @@ dependencies = [
 ]
 
 [project.scripts]
-interlace-database-migrate = "interlace.database.migrations.cli:_main"
+interlace-database-migrate = "interlace.database.cli.migrate:_main"
 
 [project.optional-dependencies]
 dev = [
