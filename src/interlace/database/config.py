@@ -62,9 +62,9 @@ class Standards:
 
 
 @cache
-def get_engine(pooled: bool = True) -> AsyncEngine:
+def get_engine() -> AsyncEngine:
     """Instantiate the SQL async engine."""
-    url = os.environ["DATABASE_URL" if pooled else "DIRECT_DATABASE_URL"]
+    url = os.environ["DATABASE_URL"]
     logger.info(
         "Creating SQL Async Engine for:  %s",
         make_url(url).render_as_string(hide_password=True),

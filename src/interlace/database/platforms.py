@@ -78,7 +78,7 @@ def _get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 async def initialize_platform() -> None:
     """Create the Platform schema, or upgrade it to the latest revision."""
-    engine = config.get_engine(pooled=False)
+    engine = config.get_engine()
 
     async with engine.begin() as connection:
         await migrations.migrate_platform(connection)

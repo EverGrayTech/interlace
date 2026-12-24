@@ -24,7 +24,7 @@ def _main() -> int:
 
 async def migrate_all() -> bool:
     """Upgrade every schema, and return whether all of them succeeded."""
-    engine = get_engine(pooled=False)
+    engine = get_engine()
     try:
         try:
             await initialize_platform()

@@ -87,7 +87,7 @@ def _main(arguments: Sequence[str] | None = None) -> int:
 
 async def generate_all(message: str) -> bool:
     """Generate every revision, and return whether all of them succeeded."""
-    engine = get_engine(pooled=False)
+    engine = get_engine()
     try:
         async with engine.connect() as connection:
             transaction = await connection.begin()
