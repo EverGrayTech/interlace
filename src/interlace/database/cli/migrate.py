@@ -9,14 +9,10 @@ import logging
 
 from interlace.database import Tenant
 from interlace.database.config import get_engine
-from interlace.database.migrations import migrate_tenant
+from interlace.database.migrations import describe, migrate_tenant
 from interlace.database.platforms import initialize_platform
 
 logger = logging.getLogger(__name__)
-
-
-def _describe(error: Exception) -> str:
-    return f"{type(error).__name__}: {error}"
 
 
 def _main() -> int:
@@ -35,7 +31,7 @@ async def migrate_all() -> bool:
             tenants = sorted(await Tenant.find(), key=lambda tenant: tenant.id)
         except Exception as error:
             # Tenant schemas may depend on the platform schema, so don't go on.
-            logger.error("platform: FAILED: %s", _describe(error))
+            logger.error("platform: FAILED: %s", describe(error))
             logger.error("No tenants were upgraded.")
             return False
         logger.info("platform: up to date")
@@ -46,7 +42,7 @@ async def migrate_all() -> bool:
                 async with engine.begin() as connection:
                     await migrate_tenant(connection, schema=tenant.schema)
             except Exception as error:
-                logger.error("%s: FAILED: %s", tenant.schema, _describe(error))
+                logger.error("%s: FAILED: %s", tenant.schema, describe(error))
                 failed.append(tenant.schema)
             else:
                 logger.info("%s: up to date", tenant.schema)

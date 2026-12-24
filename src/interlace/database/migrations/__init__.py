@@ -25,13 +25,7 @@ async def _migrate(
     **attributes: str,
 ) -> None:
     """Upgrade to the latest revision of the given Alembic environment."""
-    config = Config()
-    config.set_main_option("path_separator", "os")
-    config.set_main_option(
-        "script_location",
-        # Escape the interpolation character of Alembic's configuration parser.
-        str(Path(__file__).parent / environment).replace("%", "%%"),
-    )
+    config = get_config(environment)
 
     def run(sync_connection: Connection) -> None:
         config.attributes.update(connection=sync_connection, **attributes)
@@ -39,6 +33,22 @@ async def _migrate(
 
     async with _LOCK:
         await connection.run_sync(run)
+
+
+def describe(error: Exception) -> str:
+    return f"{type(error).__name__}: {error}"
+
+
+def get_config(environment: str) -> Config:
+    """Get the Alembic configuration of the given environment, without alembic.ini."""
+    config = Config()
+    config.set_main_option("path_separator", "os")
+    config.set_main_option(
+        "script_location",
+        # Escape the interpolation character of Alembic's configuration parser.
+        str(Path(__file__).parent / environment).replace("%", "%%"),
+    )
+    return config
 
 
 async def migrate_platform(connection: AsyncConnection) -> None:
