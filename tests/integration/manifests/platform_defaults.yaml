@@ -45,18 +45,19 @@ steps:
 
   - name: Register a user
     request: POST /users
-    body: {name: Jordan Smith, email: jordan@example.com}
+    body: {name: Jordan Smith, email: jordan@example.com, clerk_id: user_jordan}
     expect:
       status: 201
-      body: {name: Jordan Smith, email: jordan@example.com}
+      body: {name: Jordan Smith, email: jordan@example.com, clerk_id: user_jordan}
 
-  - name: Duplicate emails are rejected, ignoring case
+  - name: Duplicate Clerk IDs are rejected
     request: POST /users
-    body: {name: Someone Else, email: JORDAN@example.com}
+    body: {name: Someone Else, email: someone@example.com, clerk_id: user_jordan}
     expect: {status: 409}
 
   - name: List users
     request: GET /users
     expect:
       status: 200
-      count: 1
+      # Jordan, plus the user the test service signs every request in as.
+      count: 2

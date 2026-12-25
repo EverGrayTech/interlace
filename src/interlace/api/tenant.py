@@ -2,10 +2,10 @@ import logging
 from typing import Annotated, Callable
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, status
 
 from interlace import database
-from interlace.api.auth import require_user
+from interlace.api.auth import get_user_role, require_user
 from interlace.api.handlers import create_or_conflict, get_or_not_found
 from interlace.api.models import (
     TENANT_MODELS,
@@ -26,16 +26,11 @@ def _define_create_handler(
     """Create the handler to support creating new instances of the database model."""
 
     async def create(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
         tenant: UUID,
         payload: request_model,
     ):
-        user = await database.User.get_by_clerk_id(user_id)
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="User is not registered.",
-            )
+        await get_user_role(user=user, tenant=tenant)
 
         kwargs = payload.model_dump()
         kwargs["created_by_id"] = user.id
@@ -55,9 +50,11 @@ def _define_find_handler(
     """Create the handler to support finding instances of the database model."""
 
     async def find(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
         tenant: UUID,
     ):
+        await get_user_role(user=user, tenant=tenant)
+
         return [
             response_model.model_validate(i)
             for i in await database_model.find(tenant=tenant)
@@ -73,10 +70,12 @@ def _define_get_handler(
     """Create the handler to support getting a single instance of the database model."""
 
     async def get(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
         tenant: UUID,
         id: UUID,
     ):
+        await get_user_role(user=user, tenant=tenant)
+
         entity = await get_or_not_found(
             lambda: database_model.get(tenant=tenant, id=id),
         )

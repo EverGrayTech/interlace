@@ -84,8 +84,23 @@ def database_url() -> Iterator[str]:
 
 @pytest.fixture(scope="session")
 def service_url(database_url: str) -> Iterator[str]:
-    """Run the REST service, which initializes the platform schema on startup."""
+    """Migrate the database as a deployment would, then run the REST service."""
     env = {**os.environ, "DATABASE_URL": database_url}
+
+    subprocess.run(
+        [Path(sys.executable).with_name("interlace-database-migrate")],
+        env=env,
+        check=True,
+    )
+    # Register the user that tests/integration/app.py signs every request in as.
+    asyncio.run(
+        _admin(
+            _plain_url(database_url),
+            "INSERT INTO platform.users (id, name, clerk_id, email) "
+            "VALUES (gen_random_uuid(), 'Test User', 'user_test', "
+            "'test@example.com')",
+        )
+    )
 
     port = _free_port()
     url = f"http://127.0.0.1:{port}"
@@ -119,17 +134,6 @@ def service_url(database_url: str) -> Iterator[str]:
             if time.monotonic() > deadline:
                 raise TimeoutError("The service did not become ready in time.")
             time.sleep(0.2)
-
-        # The platform schema exists once the service is ready. Register the
-        # user that tests/integration/app.py signs every request in as.
-        asyncio.run(
-            _admin(
-                _plain_url(database_url),
-                "INSERT INTO platform.users (id, name, clerk_id, email) "
-                "VALUES (gen_random_uuid(), 'Test User', 'user_test', "
-                "'test@example.com')",
-            )
-        )
 
         yield url
     finally:

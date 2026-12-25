@@ -17,6 +17,7 @@ from tests.integration.conftest import REPO_ROOT, _plain_url
 TENANT_TABLES = {
     "alembic_version",
     "items",
+    "memberships",
     "projects",
     "statuses",
     "tasks",

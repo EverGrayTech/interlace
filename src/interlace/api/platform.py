@@ -26,13 +26,16 @@ def _define_create_handler(
     """Create the handler to support creating new instances of the database model."""
 
     async def create(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
         payload: request_model,
     ):
+        kwargs = payload.model_dump()
+        if database_model is database.Tenant:
+            # Tenants are owned by the user who creates them.
+            kwargs["owner"] = user
+
         entity = await create_or_conflict(
-            lambda: database_model.create(
-                **payload.model_dump(),
-            ),
+            lambda: database_model.create(**kwargs),
         )
         return response_model.model_validate(entity)
 
@@ -46,7 +49,7 @@ def _define_find_handler(
     """Create the handler to support finding instances of the database model."""
 
     async def find(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
     ):
         return [response_model.model_validate(i) for i in await database_model.find()]
 
@@ -60,7 +63,7 @@ def _define_get_handler(
     """Create the handler to support getting a single instance of the database model."""
 
     async def get(
-        user_id: Annotated[str, Depends(require_user)],
+        user: Annotated[database.User, Depends(require_user)],
         id: UUID,
     ):
         entity = await get_or_not_found(

@@ -19,6 +19,9 @@ from interlace.database.users import User
 
 logger = logging.getLogger(__name__)
 
+# The role given to the user who creates a tenant. Seeded by a platform migration.
+OWNER_ROLE = "Owner"
+
 
 class Tenant(PlatformBase):
     """A creator-specific workspace to manage their Project data."""
@@ -39,8 +42,14 @@ class Tenant(PlatformBase):
         return f"tenant_{self.id.hex}"
 
     @staticmethod
-    async def create(name: str) -> Tenant:
-        """Create a Tenant with the given name in the database."""
+    async def create(name: str, owner: User) -> Tenant:
+        """Create a Tenant with the given name, and make the owner its first member."""
+        from interlace.database.roles import Role
+
+        owner_roles = await Role.find(name=OWNER_ROLE)
+        if not owner_roles:
+            raise RuntimeError(f"The {OWNER_ROLE!r} role does not exist.")
+
         _id = uuid7()
         schema = Tenant(id=_id).schema
 
@@ -59,8 +68,24 @@ class Tenant(PlatformBase):
                 )
                 .returning(Tenant)
             )
+            tenant = Tenant(**payload.mappings().one())
 
-        return Tenant(**payload.mappings().one())
+            # Shares the transaction, so a failure leaves no tenant without an owner.
+            tenant_connection = await connection.execution_options(
+                schema_translate_map={None: schema},
+            )
+            await tenant_connection.execute(
+                TenantBase.metadata.tables["memberships"]
+                .insert()
+                .values(
+                    id=uuid7(),
+                    role_id=owner_roles[0].id,
+                    user_id=owner.id,
+                    created_by_id=owner.id,
+                )
+            )
+
+        return tenant
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
