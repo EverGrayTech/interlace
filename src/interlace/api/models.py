@@ -30,7 +30,7 @@ class ResponseModel(BaseModel):
 
     id: UUID
     created_at: datetime
-    name: str
+    name: str | None
 
 
 @cache
