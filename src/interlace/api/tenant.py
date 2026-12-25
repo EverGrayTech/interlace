@@ -2,7 +2,7 @@ import logging
 from typing import Annotated, Callable
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, status
+from fastapi import Depends, FastAPI, HTTPException, status
 
 from interlace import database
 from interlace.api.auth import require_user
@@ -30,11 +30,18 @@ def _define_create_handler(
         tenant: UUID,
         payload: request_model,
     ):
+        user = await database.User.get_by_clerk_id(user_id)
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="User is not registered.",
+            )
+
+        kwargs = payload.model_dump()
+        kwargs["created_by_id"] = user.id
+
         entity = await create_or_conflict(
-            lambda: database_model.create(
-                tenant=tenant,
-                **payload.model_dump(),
-            ),
+            lambda: database_model.create(tenant=tenant, **kwargs),
         )
         return response_model.model_validate(entity)
 

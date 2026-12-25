@@ -120,6 +120,17 @@ def service_url(database_url: str) -> Iterator[str]:
                 raise TimeoutError("The service did not become ready in time.")
             time.sleep(0.2)
 
+        # The platform schema exists once the service is ready. Register the
+        # user that tests/integration/app.py signs every request in as.
+        asyncio.run(
+            _admin(
+                _plain_url(database_url),
+                "INSERT INTO platform.users (id, name, clerk_id, email) "
+                "VALUES (gen_random_uuid(), 'Test User', 'user_test', "
+                "'test@example.com')",
+            )
+        )
+
         yield url
     finally:
         server.terminate()

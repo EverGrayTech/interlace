@@ -3,12 +3,19 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid7
 
-from sqlalchemy import Index, MetaData, select, text
+from sqlalchemy import ForeignKey, Index, MetaData, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    declared_attr,
+    mapped_column,
+    relationship,
+)
 
 from interlace.database import config, migrations
 from interlace.database.platforms import PlatformBase
+from interlace.database.users import User
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +83,19 @@ class TenantBase(DeclarativeBase, config.Standards):
     """SQLAlchemy metadata registry for tenant schemas."""
 
     metadata = MetaData(naming_convention=config.NAMING_CONVENTION)
+
+    @declared_attr
+    def created_by(cls) -> Mapped[User | None]:
+        """The User who created this entity."""
+        return relationship(User, foreign_keys=[cls.created_by_id], lazy="joined")
+
+    @declared_attr
+    def created_by_id(cls) -> Mapped[UUID | None]:
+        """The ID of the User who created this entity."""
+        return mapped_column(
+            ForeignKey(PlatformBase.metadata.tables["platform.users"].c.id),
+            nullable=True,
+        )
 
     @staticmethod
     def _get_tenant(tenant: Tenant | UUID) -> Tenant:

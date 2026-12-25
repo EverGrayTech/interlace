@@ -18,7 +18,7 @@ _DATABASE_MODELS = {
     **TENANT_MODELS,
 }
 
-_SERVER_MANAGED_FIELDS = {"id", "created_at"}
+_SERVER_MANAGED_FIELDS = {"id", "created_at", "created_by_id"}
 
 
 class RequestModel(BaseModel):
